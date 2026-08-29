@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus — Unified Search & AI Synthesizer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          void: '#0a0b0e',
+          panel: '#111318',
+          line: '#1f232b',
+          signal: '#6ee7b7',
+          amber: '#f5c26b',
+        },
+        fontFamily: {
+          display: ['Space Grotesk', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+          body: ['Inter', 'sans-serif'],
+        }
+      }
+    }
+  }
+</script>
+<style>
+  :root {
+    --signal: 110, 231, 183;
+  }
+  * { -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(110,231,183,0.08), transparent),
+      radial-gradient(ellipse 60% 40% at 90% 10%, rgba(245,194,107,0.05), transparent),
+      #0a0b0e;
+    min-height: 100vh;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #262b34; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: #333a46; }
+
+  .glass {
+    background: rgba(17, 19, 24, 0.6);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .glass-strong {
+    background: rgba(17, 19, 24, 0.85);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .tick { font-variant-numeric: tabular-nums; }
+
+  @keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+  .skeleton {
+    background: linear-gradient(90deg, #14161c 0%, #1c1f27 50%, #14161c 100%);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s infinite linear;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .rise { animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+  .pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+
+  @keyframes scan {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .scan-line::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(110,231,183,0.5), transparent);
+    animation: scan 2s ease-in-out infinite;
+  }
+
+  .filter-pill {
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .filter-pill[data-active="true"] {
+    background: rgb(110,231,183);
+    color: #0a0b0e;
+    border-color: rgb(110,231,183);
+  }
+
+  .card-hover {
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-3px);
+    border-color: rgba(110,231,183,0.35);
+    box-shadow: 0 12px 40px -12px rgba(0,0,0,0.6);
+  }
+
+  .synth-border {
+    position: relative;
+    background: linear-gradient(#111318, #111318) padding-box,
+                linear-gradient(120deg, rgba(110,231,183,0.5), rgba(245,194,107,0.3), rgba(110,231,183,0.1)) border-box;
+    border: 1px solid transparent;
+  }
+
+  input[type="text"]:focus { outline: none; }
+  input[type="password"]:focus, input[type="text"]:focus { outline: none; }
+
+  .modal-enter { animation: rise 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+
+  .thumb-wrap { aspect-ratio: 16/9; overflow: hidden; }
+  .thumb-wrap img { transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  .card-hover:hover .thumb-wrap img { transform: scale(1.06); }
+
+  .status-chip {
+    font-size: 10px; letter-spacing: 0.08em;
+  }
+
+  .divider-label {
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .divider-label::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.12), transparent);
+  }
+
+  ::selection { background: rgba(110,231,183,0.3); color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body class="text-slate-200 font-body antialiased">
+
+<div class="grain"></div>
+
+<!-- ===================== HEADER ===================== -->
+<header class="sticky top-0 z-40 glass-strong border-b border-line">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4">
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-8 h-8 rounded-lg bg-signal/10 border border-signal/30 flex items-center justify-center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgb(110,231,183)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      </div>
+      <span class="font-display font-semibold text-lg tracking-tight text-white hidden sm:block">Nexus</span>
+    </div>
+
+    <div class="flex-1 max-w-2xl">
+      <form id="searchForm" class="relative">
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search anything — synthesized across the web..."
+          class="w-full bg-panel/80 border border-line focus:border-signal/50 rounded-xl py-2.5 pl-10 pr-24 text-sm font-body placeholder:text-slate-500 transition-colors"
+          autocomplete="off"
+        >
+        <button type="submit" class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-signal text-void font-mono font-semibold text-xs px-3.5 py-1.5 rounded-lg hover:brightness-110 active:scale-95 transition-all">
+          Search
+        </button>
+      </form>
+    </div>
+
+    <button id="settingsBtn" title="API Settings" class="shrink-0 w-9 h-9 rounded-lg border border-line hover:border-signal/40 bg-panel/60 flex items-center justify-center transition-colors group">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-400 group-hover:text-signal transition-colors"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+  </div>
+
+  <!-- Filter pills -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+    <div id="filterPills" class="flex items-center gap-1.5 flex-wrap">
+      <!-- injected -->
+    </div>
+    <div id="statusArea" class="ml-auto flex items-center gap-2 shrink-0 pl-3"></div>
+  </div>
+</header>
+
+<!-- ===================== MAIN ===================== -->
+<main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 relative z-10">
+
+  <!-- Empty state -->
+  <div id="emptyState" class="flex flex-col items-center justify-center text-center py-24 sm:py-32">
+    <div class="relative mb-6">
+      <div class="w-16 h-16 rounded-2xl border border-line bg-panel/40 flex items-center justify-center">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgb(110,231,183)" stroke-width="1.5"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      </div>
+    </div>
+    <h1 class="font-display text-2xl sm:text-3xl font-semibold text-white tracking-tight mb-2">One query, every source.</h1>
+    <p class="text-slate-500 text-sm max-w-md">Nexus queries Wikipedia, YouTube, and the open web in parallel, then synthesizes the results into a single, honest answer.</p>
+    <div class="flex flex-wrap gap-2 justify-center mt-6">
+      <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="quantum computing">quantum computing</button>
+      <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="mitochondria">mitochondria</button>
+      <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="the roman empire">the roman empire</button>
+      <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="black holes">black holes</button>
+    </div>
+  </div>
+
+  <!-- Results root -->
+  <div id="resultsRoot" class="hidden">
+
+    <!-- AI Synthesis -->
+    <section id="synthSection" class="mb-8 rise" style="animation-delay:0ms">
+      <div id="synthCard" class="synth-border rounded-2xl p-5 sm:p-6 relative overflow-hidden"></div>
+    </section>
+
+    <!-- Category sections -->
+    <section id="wikiSection" class="mb-8 rise" style="animation-delay:60ms">
+      <div class="divider-label mb-3">
+        <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Wikipedia
+        </div>
+      </div>
+      <div id="wikiContent"></div>
+    </section>
+
+    <section id="youtubeSection" class="mb-8 rise" style="animation-delay:120ms">
+      <div class="divider-label mb-3">
+        <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.5 6.2a2.8 2.8 0 0 0-2-2C18.9 3.7 12 3.7 12 3.7s-6.9 0-8.5.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1 12a29 29 0 0 0 .5 5.8 2.8 2.8 0 0 0 2 2c1.6.5 8.5.5 8.5.5s6.9 0 8.5-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 23 12a29 29 0 0 0-.5-5.8z"/><path d="M9.8 15.5V8.5l6 3.5z"/></svg>
+          Video
+        </div>
+      </div>
+      <div id="youtubeContent" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <section id="webSection" class="mb-8 rise" style="animation-delay:180ms">
+      <div class="divider-label mb-3">
+        <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Web
+        </div>
+      </div>
+      <div id="webContent" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </section>
+
+    <section id="socialSection" class="mb-8 rise" style="animation-delay:240ms">
+      <div class="divider-label mb-3">
+        <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.6v-1a4 4 0 0 1 4-4h14M7 21.9l-4-4 4-4"/><path d="M21 11.4v1a4 4 0 0 1-4 4H3"/></svg>
+          Discussion &amp; Social
+        </div>
+      </div>
+      <div id="socialContent" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="max-w-6xl mx-auto px-4 sm:px-6 py-10 text-center">
+  <p class="text-[11px] font-mono text-slate-600">Nexus runs entirely client-side. Your API keys never leave this browser.</p>
+</footer>
+
+<!-- ===================== SETTINGS MODAL ===================== -->
+<div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div id="modalBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+  <div class="relative glass-strong rounded-2xl w-full max-w-lg p-6 modal-enter max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-1">
+      <h2 class="font-display text-lg font-semibold text-white">API Configuration</h2>
+      <button id="closeModal" class="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-slate-400 hover:text-white transition-colors">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p class="text-xs text-slate-500 mb-6">Keys are saved only in this browser's <code class="font-mono text-slate-400">localStorage</code>. Nothing is sent to any server but the provider you choose.</p>
+
+    <div class="space-y-5">
+
+      <!-- AI Provider -->
+      <div>
+        <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">AI Synthesis Provider</label>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <button data-provider="groq" class="provider-btn text-sm px-3 py-2 rounded-lg border border-line bg-panel/60 hover:border-signal/40 transition-colors text-left">
+            <div class="font-medium text-slate-200">Groq</div>
+            <div class="text-[10px] text-slate-500">Llama 3 · Free tier, fast</div>
+          </button>
+          <button data-provider="gemini" class="provider-btn text-sm px-3 py-2 rounded-lg border border-line bg-panel/60 hover:border-signal/40 transition-colors text-left">
+            <div class="font-medium text-slate-200">Gemini</div>
+            <div class="text-[10px] text-slate-500">Google · Free tier</div>
+          </button>
+        </div>
+
+        <!-- Groq key -->
+        <div id="groqKeyWrap" class="mb-3">
+          <label class="block text-[11px] text-slate-500 mb-1">Groq API Key <a href="https://console.groq.com/keys" target="_blank" rel="noopener" class="text-signal hover:underline">get one free →</a></label>
+          <input id="groqKeyInput" type="password" placeholder="gsk_..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
+        </div>
+
+        <!-- Gemini key -->
+        <div id="geminiKeyWrap" class="mb-3">
+          <label class="block text-[11px] text-slate-500 mb-1">Gemini API Key <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-signal hover:underline">get one free →</a></label>
+          <input id="geminiKeyInput" type="password" placeholder="AIza..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
+        </div>
+      </div>
+
+      <div class="h-px bg-line"></div>
+
+      <!-- YouTube -->
+      <div>
+        <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">YouTube Data API <span class="text-slate-600 normal-case">(optional)</span></label>
+        <label class="block text-[11px] text-slate-500 mb-1">YouTube API Key <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener" class="text-signal hover:underline">get one free →</a></label>
+        <input id="youtubeKeyInput" type="password" placeholder="AIza..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
+        <p class="text-[10px] text-slate-600 mt-1.5">Without a key, video results fall back to direct YouTube search links.</p>
+      </div>
+
+      <div class="h-px bg-line"></div>
+
+      <!-- Web search -->
+      <div>
+        <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Web Search <span class="text-slate-600 normal-case">(optional)</span></label>
+        <label class="block text-[11px] text-slate-500 mb-1">Brave Search API Key <a href="https://brave.com/search/api/" target="_blank" rel="noopener" class="text-signal hover:underline">get one free →</a></label>
+        <input id="braveKeyInput" type="password" placeholder="BSA..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
+        <p class="text-[10px] text-slate-600 mt-1.5">Without a key, Web &amp; Social cards render as curated search-engine links instead of live results.</p>
+      </div>
+
+    </div>
+
+    <div class="flex items-center gap-2 mt-6">
+      <button id="saveSettings" class="flex-1 bg-signal text-void font-mono font-semibold text-sm px-4 py-2.5 rounded-lg hover:brightness-110 active:scale-[0.98] transition-all">Save Keys</button>
+      <button id="clearSettings" class="text-slate-400 hover:text-red-400 text-xs font-mono px-4 py-2.5 rounded-lg border border-line hover:border-red-400/40 transition-colors">Clear All</button>
+    </div>
+    <div id="saveConfirm" class="hidden mt-3 text-xs font-mono text-signal flex items-center gap-1.5">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
+      Saved locally.
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ============================================================
+     CONFIG & STATE
+     ============================================================ */
+  const LS_KEYS = {
+    provider: 'nexus_ai_provider',
+    groq: 'nexus_groq_key',
+    gemini: 'nexus_gemini_key',
+    youtube: 'nexus_youtube_key',
+    brave: 'nexus_brave_key',
+  };
+
+  const state = {
+    activeFilter: 'all',
+    lastQuery: '',
+    provider: localStorage.getItem(LS_KEYS.provider) || 'groq',
+  };
+
+  const FILTERS = [
+    { id: 'all', label: 'All' },
+    { id: 'ai', label: 'AI Summary' },
+    { id: 'wiki', label: 'Wikipedia' },
+    { id: 'youtube', label: 'YouTube' },
+    { id: 'web', label: 'Web' },
+    { id: 'social', label: 'Social' },
+  ];
+
+  const SECTION_MAP = {
+    ai: 'synthSection',
+    wiki: 'wikiSection',
+    youtube: 'youtubeSection',
+    web: 'webSection',
+    social: 'socialSection',
+  };
+
+  /* ============================================================
+     DOM REFS
+     ============================================================ */
+  const $ = (id) => document.getElementById(id);
+  const searchForm = $('searchForm');
+  const searchInput = $('searchInput');
+  const emptyState = $('emptyState');
+  const resultsRoot = $('resultsRoot');
+  const filterPillsEl = $('filterPills');
+  const statusArea = $('statusArea');
+
+  const synthCard = $('synthCard');
+  const wikiContent = $('wikiContent');
+  const youtubeContent = $('youtubeContent');
+  const webContent = $('webContent');
+  const socialContent = $('socialContent');
+
+  /* ============================================================
+     UTILITIES
+     ============================================================ */
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function withTimeout(promise, ms, label) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  }
+
+  function domain(url) {
+    try { return new URL(url).hostname.replace('www.', ''); }
+    catch { return ''; }
+  }
+
+  function faviconFor(url) {
+    const d = domain(url);
+    return d ? `https://www.google.com/s2/favicons?domain=${d}&sz=64` : '';
+  }
+
+  /* ============================================================
+     RENDER: FILTER PILLS
+     ============================================================ */
+  function renderPills() {
+    filterPillsEl.innerHTML = FILTERS.map(f => `
+      <button
+        class="filter-pill text-xs font-mono px-3.5 py-1.5 rounded-full border border-line bg-panel/50 text-slate-400 hover:text-slate-200 whitespace-nowrap"
+        data-filter="${f.id}"
+        data-active="${f.id === state.activeFilter}"
+      >${f.label}</button>
+    `).join('');
+  }
+  renderPills();
+
+  filterPillsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.filter-pill');
+    if (!btn) return;
+    state.activeFilter = btn.dataset.filter;
+    [...filterPillsEl.querySelectorAll('.filter-pill')].forEach(p => {
+      p.dataset.active = (p.dataset.filter === state.activeFilter).toString();
+    });
+    applyFilter();
+  });
+
+  function applyFilter() {
+    const allSections = Object.values(SECTION_MAP);
+    if (state.activeFilter === 'all') {
+      allSections.forEach(id => $(id).classList.remove('hidden'));
+      return;
+    }
+    allSections.forEach(id => {
+      const key = Object.keys(SECTION_MAP).find(k => SECTION_MAP[k] === id);
+      $(id).classList.toggle('hidden', key !== state.activeFilter);
+    });
+  }
+
+  /* ============================================================
+     STATUS INDICATOR (per-source pipeline status)
+     ============================================================ */
+  const sourceStatus = { ai: 'idle', wiki: 'idle', youtube: 'idle', web: 'idle', social: 'idle' };
+
+  function renderStatus() {
+    const labels = { ai: 'AI', wiki: 'WIKI', youtube: 'YT', web: 'WEB', social: 'SOC' };
+    statusArea.innerHTML = Object.entries(sourceStatus).map(([key, status]) => {
+      let color = 'bg-slate-600';
+      let extra = '';
+      if (status === 'loading') { color = 'bg-amber'; extra = 'pulse-dot'; }
+      if (status === 'done') color = 'bg-signal';
+      if (status === 'error') color = 'bg-red-400';
+      return `
+        <div class="flex items-center gap-1.5 status-chip font-mono text-slate-500" title="${labels[key]}: ${status}">
+          <span class="w-1.5 h-1.5 rounded-full ${color} ${extra}"></span>
+          <span class="hidden md:inline">${labels[key]}</span>
+        </div>`;
+    }).join('');
+  }
+  renderStatus();
+
+  /* ============================================================
+     SKELETON LOADERS
+     ============================================================ */
+  function synthSkeleton() {
+    return `
+      <div class="flex items-center gap-2 mb-4">
+        <div class="skeleton w-6 h-6 rounded-md"></div>
+        <div class="skeleton h-3 w-40 rounded"></div>
+      </div>
+      <div class="space-y-2.5">
+        <div class="skeleton h-3 w-full rounded"></div>
+        <div class="skeleton h-3 w-11/12 rounded"></div>
+        <div class="skeleton h-3 w-4/5 rounded"></div>
+      </div>`;
+  }
+
+  function wikiSkeleton() {
+    return `
+      <div class="glass rounded-2xl p-5 flex gap-4">
+        <div class="skeleton w-28 h-28 rounded-xl shrink-0"></div>
+        <div class="flex-1 space-y-2.5 py-1">
+          <div class="skeleton h-4 w-1/3 rounded"></div>
+          <div class="skeleton h-3 w-full rounded"></div>
+          <div class="skeleton h-3 w-full rounded"></div>
+          <div class="skeleton h-3 w-2/3 rounded"></div>
+        </div>
+      </div>`;
+  }
+
+  function cardSkeleton(count, tall) {
+    return Array.from({ length: count }).map(() => `
+      <div class="glass rounded-2xl overflow-hidden">
+        ${tall ? '<div class="skeleton aspect-video w-full"></div>' : ''}
+        <div class="p-4 space-y-2.5">
+          <div class="skeleton h-3 w-1/4 rounded"></div>
+          <div class="skeleton h-4 w-4/5 rounded"></div>
+          <div class="skeleton h-3 w-full rounded"></div>
+          <div class="skeleton h-3 w-3/5 rounded"></div>
+        </div>
+      </div>`).join('');
+  }
+
+  /* ============================================================
+     ERROR / EMPTY CARD
+     ============================================================ */
+  function fallbackCard(sourceLabel, message, actionUrl, actionLabel) {
+    return `
+      <div class="glass rounded-2xl p-5 border-dashed">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-red-400/10 border border-red-400/20 flex items-center justify-center shrink-0">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-slate-300">${escapeHtml(sourceLabel)} unavailable</p>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(message)}</p>
+            ${actionUrl ? `<a href="${escapeHtml(actionUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs text-signal hover:underline mt-2">${escapeHtml(actionLabel || 'Open manually')} <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M7 7h10v10"/></svg></a>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* ============================================================
+     SETTINGS MODAL
+     ============================================================ */
+  const settingsModal = $('settingsModal');
+  const groqKeyInput = $('groqKeyInput');
+  const geminiKeyInput = $('geminiKeyInput');
+  const youtubeKeyInput = $('youtubeKeyInput');
+  const braveKeyInput = $('braveKeyInput');
+  const saveConfirm = $('saveConfirm');
+
+  function loadKeysIntoModal() {
+    groqKeyInput.value = localStorage.getItem(LS_KEYS.groq) || '';
+    geminiKeyInput.value = localStorage.getItem(LS_KEYS.gemini) || '';
+    youtubeKeyInput.value = localStorage.getItem(LS_KEYS.youtube) || '';
+    braveKeyInput.value = localStorage.getItem(LS_KEYS.brave) || '';
+    setActiveProviderUI(state.provider);
+  }
+
+  function setActiveProviderUI(provider) {
+    state.provider = provider;
+    [...document.querySelectorAll('.provider-btn')].forEach(btn => {
+      const active = btn.dataset.provider === provider;
+      btn.classList.toggle('border-signal', active);
+      btn.classList.toggle('bg-signal/5', active);
+    });
+  }
+
+  document.querySelectorAll('.provider-btn').forEach(btn => {
+    btn.addEventListener('click', () => setActiveProviderUI(btn.dataset.provider));
+  });
+
+  function openModal() {
+    loadKeysIntoModal();
+    saveConfirm.classList.add('hidden');
+    settingsModal.classList.remove('hidden');
+    settingsModal.classList.add('flex');
+  }
+  function closeModalFn() {
+    settingsModal.classList.add('hidden');
+    settingsModal.classList.remove('flex');
+  }
+
+  $('settingsBtn').addEventListener('click', openModal);
+  $('closeModal').addEventListener('click', closeModalFn);
+  $('modalBackdrop').addEventListener('click', closeModalFn);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModalFn(); });
+
+  $('saveSettings').addEventListener('click', () => {
+    localStorage.setItem(LS_KEYS.provider, state.provider);
+    localStorage.setItem(LS_KEYS.groq, groqKeyInput.value.trim());
+    localStorage.setItem(LS_KEYS.gemini, geminiKeyInput.value.trim());
+    localStorage.setItem(LS_KEYS.youtube, youtubeKeyInput.value.trim());
+    localStorage.setItem(LS_KEYS.brave, braveKeyInput.value.trim());
+    saveConfirm.classList.remove('hidden');
+    setTimeout(() => closeModalFn(), 700);
+  });
+
+  $('clearSettings').addEventListener('click', () => {
+    Object.values(LS_KEYS).forEach(k => localStorage.removeItem(k));
+    groqKeyInput.value = '';
+    geminiKeyInput.value = '';
+    youtubeKeyInput.value = '';
+    braveKeyInput.value = '';
+    state.provider = 'groq';
+    setActiveProviderUI('groq');
+  });
+
+  function getKey(name) { return (localStorage.getItem(LS_KEYS[name]) || '').trim(); }
+
+  /* ============================================================
+     SOURCE 1 — WIKIPEDIA (live, no key required)
+     REST API docs: https://en.wikipedia.org/api/rest_v1/
+     ============================================================ */
+  async function fetchWikipedia(query) {
+    sourceStatus.wiki = 'loading'; renderStatus();
+    wikiContent.innerHTML = wikiSkeleton();
+    try {
+      const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
+      let res = await withTimeout(fetch(summaryUrl, { headers: { 'Accept': 'application/json' } }), 8000, 'Wikipedia');
+
+      // If exact title doesn't exist, fall back to the search API to find the closest match.
+      if (!res.ok) {
+        const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=1`;
+        const searchRes = await withTimeout(fetch(searchUrl), 8000, 'Wikipedia search');
+        const searchData = await searchRes.json();
+        const hit = searchData?.query?.search?.[0];
+        if (!hit) throw new Error('No matching article found');
+        res = await withTimeout(fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title)}`), 8000, 'Wikipedia');
+        if (!res.ok) throw new Error('Article summary fetch failed');
+      }
+
+      const data = await res.json();
+      if (data.type === 'disambiguation') {
+        renderWikiDisambiguation(data);
+      } else {
+        renderWiki(data);
+      }
+      sourceStatus.wiki = 'done';
+    } catch (err) {
+      console.error('[Wikipedia]', err);
+      sourceStatus.wiki = 'error';
+      wikiContent.innerHTML = fallbackCard(
+        'Wikipedia',
+        err.message === 'Wikipedia timed out' ? 'The request took too long to respond.' : 'Could not fetch an article for this query.',
+        `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(query)}`,
+        'Search Wikipedia directly'
+      );
+    }
+    renderStatus();
+  }
+
+  function renderWiki(data) {
+    const thumb = data.thumbnail?.source || data.originalimage?.source;
+    wikiContent.innerHTML = `
+      <a href="${escapeHtml(data.content_urls?.desktop?.page || '#')}" target="_blank" rel="noopener" class="glass card-hover rounded-2xl p-5 flex flex-col sm:flex-row gap-4 block">
+        ${thumb ? `<div class="thumb-wrap w-full sm:w-32 h-40 sm:h-32 rounded-xl shrink-0 bg-panel"><img src="${escapeHtml(thumb)}" alt="" class="w-full h-full object-cover rounded-xl" loading="lazy"></div>` : ''}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1.5">
+            <h3 class="font-display font-semibold text-white text-lg truncate">${escapeHtml(data.title)}</h3>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-500 shrink-0"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </div>
+          <p class="text-sm text-slate-400 leading-relaxed line-clamp-4">${escapeHtml(data.extract)}</p>
+          <p class="text-[11px] font-mono text-slate-600 mt-2">en.wikipedia.org</p>
+        </div>
+      </a>`;
+  }
+
+  function renderWikiDisambiguation(data) {
+    wikiContent.innerHTML = `
+      <div class="glass rounded-2xl p-5">
+        <p class="text-sm text-slate-300 mb-1">"${escapeHtml(data.title)}" could refer to multiple topics.</p>
+        <a href="${escapeHtml(data.content_urls?.desktop?.page || '#')}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs text-signal hover:underline mt-1">
+          View disambiguation page <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M7 7h10v10"/></svg>
+        </a>
+      </div>`;
+  }
+
+  /* ============================================================
+     SOURCE 2 — YOUTUBE
+     Live search via YouTube Data API v3 if a key is present.
+     PLUG IN YOUR FREE KEY: Settings → YouTube Data API
+     Get one at: https://console.cloud.google.com/apis/library/youtube.googleapis.com
+     Without a key: falls back to direct YouTube search result links (no embed data available).
+     ============================================================ */
+  async function fetchYouTube(query) {
+    sourceStatus.youtube = 'loading'; renderStatus();
+    youtubeContent.innerHTML = cardSkeleton(3, true);
+    const apiKey = getKey('youtube');
+
+    if (!apiKey) {
+      renderYouTubeFallback(query, 'No YouTube API key configured.');
+      sourceStatus.youtube = 'error';
+      renderStatus();
+      return;
+    }
+
+    try {
+      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`;
+      const res = await withTimeout(fetch(url), 8000, 'YouTube');
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      if (!data.items || data.items.length === 0) throw new Error('No videos found');
+      renderYouTube(data.items);
+      sourceStatus.youtube = 'done';
+    } catch (err) {
+      console.error('[YouTube]', err);
+      sourceStatus.youtube = 'error';
+      renderYouTubeFallback(query, err.message.includes('quota') ? 'API quota exceeded.' : (err.message || 'Live video search failed.'));
+    }
+    renderStatus();
+  }
+
+  function renderYouTube(items) {
+    youtubeContent.innerHTML = items.map(item => {
+      const vid = item.id.videoId;
+      const sn = item.snippet;
+      const thumb = sn.thumbnails?.high?.source || sn.thumbnails?.medium?.source || sn.thumbnails?.default?.source;
+      return `
+        <a href="https://www.youtube.com/watch?v=${escapeHtml(vid)}" target="_blank" rel="noopener" class="glass card-hover rounded-2xl overflow-hidden block group">
+          <div class="thumb-wrap w-full relative bg-panel">
+            <img src="${escapeHtml(thumb)}" alt="" class="w-full h-full object-cover" loading="lazy">
+            <div class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div class="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#0a0b0e"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="p-4">
+            <h4 class="text-sm font-medium text-slate-200 line-clamp-2 leading-snug">${escapeHtml(sn.title)}</h4>
+            <p class="text-xs text-slate-500 mt-1.5 truncate">${escapeHtml(sn.channelTitle)}</p>
+          </div>
+        </a>`;
+    }).join('');
+  }
+
+  function renderYouTubeFallback(query, reason) {
+    youtubeContent.innerHTML = `
+      <div class="sm:col-span-2 lg:col-span-3">
+        ${fallbackCard('Live video previews', reason, `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, 'Search YouTube directly')}
+      </div>`;
+  }
+
+  /* ============================================================
+     SOURCE 3 — WEB & SOCIAL
+     Live search via Brave Search API if a key is present.
+     PLUG IN YOUR FREE KEY: Settings → Web Search
+     Get one at: https://brave.com/search/api/
+     Note: Brave's API does not allow direct browser calls due to CORS,
+     so this uses a public CORS proxy for the demo. For production,
+     route this through your own backend instead.
+     Without a key: falls back to curated direct search-engine links.
+     ============================================================ */
+  const CORS_PROXY = 'https://corsproxy.io/?url=';
+
+  async function fetchBrave(query, extraTerms) {
+    const apiKey = getKey('brave');
+    if (!apiKey) throw new Error('NO_KEY');
+    const q = extraTerms ? `${query} ${extraTerms}` : query;
+    const target = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(q)}&count=8`;
+    const res = await withTimeout(fetch(CORS_PROXY + encodeURIComponent(target), {
+      headers: { 'Accept': 'application/json', 'X-Subscription-Token': apiKey }
+    }), 9000, 'Brave Search');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return data?.web?.results || [];
+  }
+
+  async function fetchWeb(query) {
+    sourceStatus.web = 'loading'; renderStatus();
+    webContent.innerHTML = cardSkeleton(4, false);
+    try {
+      const results = await fetchBrave(query);
+      if (!results.length) throw new Error('No results found');
+      renderWebCards(webContent, results.slice(0, 6));
+      sourceStatus.web = 'done';
+    } catch (err) {
+      console.error('[Web]', err);
+      sourceStatus.web = 'error';
+      renderCuratedLinks(webContent, query, [
+        { name: 'Google', url: `https://www.google.com/search?q=${encodeURIComponent(query)}` },
+        { name: 'Bing', url: `https://www.bing.com/search?q=${encodeURIComponent(query)}` },
+        { name: 'DuckDuckGo', url: `https://duckduckgo.com/?q=${encodeURIComponent(query)}` },
+        { name: 'Brave Search', url: `https://search.brave.com/search?q=${encodeURIComponent(query)}` },
+      ], err.message === 'NO_KEY' ? 'No Brave Search API key configured.' : 'Live web results unavailable right now.');
+    }
+    renderStatus();
+  }
+
+  async function fetchSocial(query) {
+    sourceStatus.social = 'loading'; renderStatus();
+    socialContent.innerHTML = cardSkeleton(4, false);
+    try {
+      const results = await fetchBrave(query, 'site:reddit.com OR site:news.ycombinator.com OR site:stackexchange.com');
+      if (!results.length) throw new Error('No results found');
+      renderWebCards(socialContent, results.slice(0, 6));
+      sourceStatus.social = 'done';
+    } catch (err) {
+      console.error('[Social]', err);
+      sourceStatus.social = 'error';
+      renderCuratedLinks(socialContent, query, [
+        { name: 'Reddit', url: `https://www.reddit.com/search/?q=${encodeURIComponent(query)}` },
+        { name: 'Hacker News', url: `https://hn.algolia.com/?q=${encodeURIComponent(query)}` },
+        { name: 'X / Twitter', url: `https://twitter.com/search?q=${encodeURIComponent(query)}` },
+        { name: 'Stack Exchange', url: `https://stackexchange.com/search?q=${encodeURIComponent(query)}` },
+      ], err.message === 'NO_KEY' ? 'No Brave Search API key configured.' : 'Live discussion results unavailable right now.');
+    }
+    renderStatus();
+  }
+
+  function renderWebCards(container, results) {
+    container.innerHTML = results.map(r => {
+      const url = r.url || r.link || '#';
+      const title = r.title || domain(url);
+      const desc = r.description || r.snippet || '';
+      return `
+        <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="glass card-hover rounded-2xl p-4 block">
+          <div class="flex items-center gap-2 mb-2">
+            <img src="${faviconFor(url)}" alt="" class="w-4 h-4 rounded shrink-0" loading="lazy" onerror="this.style.visibility='hidden'">
+            <span class="text-[11px] font-mono text-slate-500 truncate">${escapeHtml(domain(url))}</span>
+          </div>
+          <h4 class="text-sm font-medium text-slate-200 leading-snug line-clamp-2 mb-1.5">${escapeHtml(title)}</h4>
+          <p class="text-xs text-slate-500 line-clamp-2" style="word-break:break-word">${escapeHtml(desc.replace(/<[^>]*>/g, ''))}</p>
+        </a>`;
+    }).join('');
+  }
+
+  function renderCuratedLinks(container, query, links, reason) {
+    container.innerHTML = `
+      <div class="sm:col-span-2">
+        <div class="glass rounded-2xl p-5 border-dashed mb-4">
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-amber/10 border border-amber/20 flex items-center justify-center shrink-0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5c26b" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-slate-300">Live results unavailable</p>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(reason)} Showing direct search links instead.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${links.map(l => `
+        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="glass card-hover rounded-2xl p-4 flex items-center justify-between">
+          <span class="text-sm font-medium text-slate-200">${escapeHtml(l.name)}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-500"><path d="M7 17 17 7M7 7h10v10"/></svg>
+        </a>`).join('')}`;
+  }
+
+  /* ============================================================
+     SOURCE 4 — AI SYNTHESIS
+     Supports Groq (Llama 3) or Google Gemini free-tier endpoints.
+     PLUG IN YOUR FREE KEY: Settings → AI Synthesis Provider
+     Groq:   https://console.groq.com/keys
+     Gemini: https://aistudio.google.com/app/apikey
+     ============================================================ */
+  async function fetchAISynthesis(query) {
+    sourceStatus.ai = 'loading'; renderStatus();
+    synthCard.innerHTML = synthSkeleton();
+
+    const provider = state.provider;
+    const key = getKey(provider);
+
+    if (!key) {
+      renderSynthFallback(`No ${provider === 'groq' ? 'Groq' : 'Gemini'} API key configured. Add one in Settings to enable AI synthesis.`);
+      sourceStatus.ai = 'error';
+      renderStatus();
+      return;
+    }
+
+    const prompt = `Give a concise, neutral, factual 3-bullet summary of the topic: "${query}". Each bullet must be one short sentence, no more than 20 words. Do not include any preamble, headers, or closing remarks — output only the 3 bullets, each starting with "•".`;
+
+    try {
+      let text;
+      if (provider === 'groq') {
+        text = await callGroq(key, prompt);
+      } else {
+        text = await callGemini(key, prompt);
+      }
+      const bullets = parseBullets(text);
+      if (!bullets.length) throw new Error('Could not parse a summary from the AI response.');
+      renderSynth(bullets, provider);
+      sourceStatus.ai = 'done';
+    } catch (err) {
+      console.error('[AI Synthesis]', err);
+      sourceStatus.ai = 'error';
+      renderSynthFallback(err.message || 'AI synthesis failed.');
+    }
+    renderStatus();
+  }
+
+  async function callGroq(key, prompt) {
+    const res = await withTimeout(fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.3,
+        max_tokens: 200,
+      }),
+    }), 12000, 'Groq');
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) throw new Error('Invalid Groq API key.');
+      if (res.status === 429) throw new Error('Groq rate limit reached. Try again shortly.');
+      throw new Error(body?.error?.message || `Groq request failed (HTTP ${res.status}).`);
+    }
+    const data = await res.json();
+    return data?.choices?.[0]?.message?.content || '';
+  }
+
+  async function callGemini(key, prompt) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+    const res = await withTimeout(fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 200 },
+      }),
+    }), 12000, 'Gemini');
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 400 || res.status === 403) throw new Error('Invalid Gemini API key.');
+      if (res.status === 429) throw new Error('Gemini rate limit reached. Try again shortly.');
+      throw new Error(body?.error?.message || `Gemini request failed (HTTP ${res.status}).`);
+    }
+    const data = await res.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  }
+
+  function parseBullets(text) {
+    return text
+      .split('\n')
+      .map(l => l.replace(/^[•\-\*\u2022]\s*/, '').trim())
+      .filter(l => l.length > 0)
+      .slice(0, 3);
+  }
+
+  function renderSynth(bullets, provider) {
+    synthCard.innerHTML = `
+      <div class="flex items-center gap-2 mb-4">
+        <div class="w-6 h-6 rounded-md bg-signal/15 flex items-center justify-center">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgb(110,231,183)" stroke-width="2"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+        </div>
+        <span class="text-xs font-mono uppercase tracking-widest text-signal">AI Synthesis</span>
+        <span class="text-[10px] font-mono text-slate-600 ml-auto">${provider === 'groq' ? 'Llama 3 · Groq' : 'Gemini 1.5'}</span>
+      </div>
+      <ul class="space-y-2.5">
+        ${bullets.map(b => `
+          <li class="flex items-start gap-2.5 text-sm text-slate-200 leading-relaxed">
+            <span class="w-1.5 h-1.5 rounded-full bg-signal mt-2 shrink-0"></span>
+            <span>${escapeHtml(b)}</span>
+          </li>`).join('')}
+      </ul>`;
+  }
+
+  function renderSynthFallback(message) {
+    synthCard.innerHTML = `
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg bg-amber/10 border border-amber/20 flex items-center justify-center shrink-0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5c26b" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        </div>
+        <div class="flex-1">
+          <p class="text-sm font-medium text-slate-300">AI Synthesis unavailable</p>
+          <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(message)}</p>
+          <button id="openSettingsFromSynth" class="inline-flex items-center gap-1 text-xs text-signal hover:underline mt-2">
+            Open Settings <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </button>
+        </div>
+      </div>`;
+    const btn = $('openSettingsFromSynth');
+    if (btn) btn.addEventListener('click', openModal);
+  }
+
+  /* ============================================================
+     ORCHESTRATION — parallel fetch across all sources
+     ============================================================ */
+  async function runSearch(query) {
+    query = query.trim();
+    if (!query) return;
+    state.lastQuery = query;
+
+    emptyState.classList.add('hidden');
+    resultsRoot.classList.remove('hidden');
+
+    // Reset statuses
+    Object.keys(sourceStatus).forEach(k => sourceStatus[k] = 'loading');
+    renderStatus();
+
+    // Kick everything off in parallel — no source blocks another.
+    Promise.allSettled([
+      fetchAISynthesis(query),
+      fetchWikipedia(query),
+      fetchYouTube(query),
+      fetchWeb(query),
+      fetchSocial(query),
+    ]);
+  }
+
+  /* ============================================================
+     EVENT WIRING
+     ============================================================ */
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runSearch(searchInput.value);
+  });
+
+  document.querySelectorAll('.try-query').forEach(btn => {
+    btn.addEventListener('click', () => {
+      searchInput.value = btn.dataset.q;
+      runSearch(btn.dataset.q);
+    });
+  });
+
+  // Load persisted provider on boot
+  setActiveProviderUI(state.provider);
+
+})();
+</script>
+</body>
+</html>
+
