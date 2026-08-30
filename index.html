@@ -251,6 +251,16 @@
       </div>
       <div id="webContent" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
     </section>
+async function searchSearxng(query) {
+  try {
+    const response = await fetch(`https://searx.be/search?q=${encodeURIComponent(query)}&format=json`);
+    const data = await response.json();
+    return data.results.slice(0, 5); // Returns top 5 web results
+  } catch (error) {
+    console.error("SearXNG fetch error:", error);
+    return [];
+  }
+}
 
     <section id="socialSection" class="mb-8 rise" style="animation-delay:240ms">
       <div class="divider-label mb-3">
