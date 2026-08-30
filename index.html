@@ -61,7 +61,6 @@
     position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.025;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  .tick { font-variant-numeric: tabular-nums; }
 
   @keyframes shimmer {
     0% { background-position: -400px 0; }
@@ -110,7 +109,7 @@
     border: 1px solid transparent;
   }
 
-  input[type="text"]:focus, input[type="password"]:focus { outline: none; }
+  input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus { outline: none; }
 
   .modal-enter { animation: rise 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 
@@ -157,7 +156,7 @@
         <input
           id="searchInput"
           type="text"
-          placeholder="Search anything — synthesized across the web..."
+          placeholder="Search anything — synthesized across web & Firebase..."
           class="w-full bg-panel/80 border border-line focus:border-signal/50 rounded-xl py-2.5 pl-10 pr-24 text-sm font-body placeholder:text-slate-500 transition-colors"
           autocomplete="off"
         >
@@ -184,6 +183,42 @@
 <!-- ===================== MAIN ===================== -->
 <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 relative z-10">
 
+  <!-- Collapsible Add Custom Item to Firebase -->
+  <details class="glass rounded-2xl p-4 mb-8 border border-line">
+    <summary class="font-mono text-xs text-signal uppercase tracking-wider font-semibold cursor-pointer flex justify-between items-center select-none">
+      <span>+ Add Custom Index Item to Firebase</span>
+      <span class="text-slate-500 text-xs text-none">▼</span>
+    </summary>
+    <form id="firebaseAddForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+      <div>
+        <label class="block text-[11px] font-mono text-slate-400 mb-1">Title</label>
+        <input type="text" id="fbTitle" placeholder="e.g. Renal Physiology Summary Notes" required class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm text-slate-200">
+      </div>
+      <div>
+        <label class="block text-[11px] font-mono text-slate-400 mb-1">Category</label>
+        <select id="fbCategory" class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm text-slate-200">
+          <option value="Notes">Notes</option>
+          <option value="Links">Links</option>
+          <option value="Books">Books</option>
+          <option value="Resources">Resources</option>
+        </select>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-[11px] font-mono text-slate-400 mb-1">URL / Link (Optional)</label>
+        <input type="url" id="fbUrl" placeholder="https://..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm text-slate-200">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-[11px] font-mono text-slate-400 mb-1">Tags (comma separated)</label>
+        <input type="text" id="fbTags" placeholder="physio, renal, mbbs, study" class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm text-slate-200">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-[11px] font-mono text-slate-400 mb-1">Description / Notes</label>
+        <textarea id="fbDesc" rows="2" placeholder="Brief context or key points..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm text-slate-200"></textarea>
+      </div>
+      <button type="submit" class="sm:col-span-2 bg-signal text-void font-mono font-semibold text-xs py-2.5 rounded-lg hover:brightness-110 active:scale-95 transition-all">Save to Firebase Index</button>
+    </form>
+  </details>
+
   <!-- Empty state -->
   <div id="emptyState" class="flex flex-col items-center justify-center text-center py-24 sm:py-32">
     <div class="relative mb-6">
@@ -192,11 +227,11 @@
       </div>
     </div>
     <h1 class="font-display text-2xl sm:text-3xl font-semibold text-white tracking-tight mb-2">One query, every source.</h1>
-    <p class="text-slate-500 text-sm max-w-md">Nexus queries Wikipedia, YouTube, and the open web in parallel, then synthesizes the results into a single, honest answer.</p>
+    <p class="text-slate-500 text-sm max-w-md">Nexus queries Wikipedia, YouTube, the open web, and your Firebase database in parallel, synthesizing results into a unified view.</p>
     <div class="flex flex-wrap gap-2 justify-center mt-6">
       <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="quantum computing">quantum computing</button>
       <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="mitochondria">mitochondria</button>
-      <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="the roman empire">the roman empire</button>
+      <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="renal physiology">renal physiology</button>
       <button class="try-query text-xs font-mono px-3 py-1.5 rounded-full border border-line bg-panel/50 hover:border-signal/40 hover:text-signal transition-colors" data-q="black holes">black holes</button>
     </div>
   </div>
@@ -209,7 +244,18 @@
       <div id="synthCard" class="synth-border rounded-2xl p-5 sm:p-6 relative overflow-hidden"></div>
     </section>
 
-    <!-- Category sections -->
+    <!-- Firebase Index Section -->
+    <section id="firebaseSection" class="mb-8 rise" style="animation-delay:40ms">
+      <div class="divider-label mb-3">
+        <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-signal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+          Saved Index (Firebase)
+        </div>
+      </div>
+      <div id="firebaseContent" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- Wikipedia Section -->
     <section id="wikiSection" class="mb-8 rise" style="animation-delay:60ms">
       <div class="divider-label mb-3">
         <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
@@ -220,6 +266,7 @@
       <div id="wikiContent"></div>
     </section>
 
+    <!-- YouTube Section -->
     <section id="youtubeSection" class="mb-8 rise" style="animation-delay:120ms">
       <div class="divider-label mb-3">
         <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
@@ -230,6 +277,7 @@
       <div id="youtubeContent" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
+    <!-- Web Section -->
     <section id="webSection" class="mb-8 rise" style="animation-delay:180ms">
       <div class="divider-label mb-3">
         <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
@@ -240,6 +288,7 @@
       <div id="webContent" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
     </section>
 
+    <!-- Social Section -->
     <section id="socialSection" class="mb-8 rise" style="animation-delay:240ms">
       <div class="divider-label mb-3">
         <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
@@ -254,7 +303,7 @@
 </main>
 
 <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-10 text-center">
-  <p class="text-[11px] font-mono text-slate-600">Nexus runs entirely client-side. Your API keys never leave this browser.</p>
+  <p class="text-[11px] font-mono text-slate-600">Nexus runs client-side with Firebase Cloud Firestore integration.</p>
 </footer>
 
 <!-- ===================== SETTINGS MODAL ===================== -->
@@ -267,10 +316,9 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
-    <p class="text-xs text-slate-500 mb-6">Keys are saved only in this browser's <code class="font-mono text-slate-400">localStorage</code>. Nothing is sent to any server but the provider you choose.</p>
+    <p class="text-xs text-slate-500 mb-6">Keys are saved only in this browser's <code class="font-mono text-slate-400">localStorage</code>.</p>
 
     <div class="space-y-5">
-
       <!-- AI Provider -->
       <div>
         <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">AI Synthesis Provider</label>
@@ -285,36 +333,31 @@
           </button>
           <button data-provider="openai" class="provider-btn text-sm px-3 py-2 rounded-lg border border-line bg-panel/60 hover:border-signal/40 transition-colors text-left">
             <div class="font-medium text-slate-200">ChatGPT</div>
-            <div class="text-[10px] text-amber/80">OpenAI · Paid, needs proxy</div>
+            <div class="text-[10px] text-amber/80">OpenAI · Paid</div>
           </button>
           <button data-provider="claude" class="provider-btn text-sm px-3 py-2 rounded-lg border border-line bg-panel/60 hover:border-signal/40 transition-colors text-left">
             <div class="font-medium text-slate-200">Claude</div>
-            <div class="text-[10px] text-amber/80">Anthropic · Paid, needs proxy</div>
+            <div class="text-[10px] text-amber/80">Anthropic · Paid</div>
           </button>
         </div>
 
-        <!-- Groq key -->
         <div id="groqKeyWrap" class="mb-3 provider-key-wrap">
           <label class="block text-[11px] text-slate-500 mb-1">Groq API Key <a href="https://console.groq.com/keys" target="_blank" rel="noopener" class="text-signal hover:underline">get one free →</a></label>
           <input id="groqKeyInput" type="password" placeholder="gsk_..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
         </div>
 
-        <!-- Gemini key -->
         <div id="geminiKeyWrap" class="mb-3 provider-key-wrap">
           <label class="block text-[11px] text-slate-500 mb-1">Gemini API Key <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-signal hover:underline">get one free →</a></label>
           <input id="geminiKeyInput" type="password" placeholder="AIza..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
         </div>
 
-        <!-- OpenAI key -->
         <div id="openaiKeyWrap" class="mb-3 provider-key-wrap hidden">
-          <label class="block text-[11px] text-slate-500 mb-1">OpenAI API Key <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" class="text-signal hover:underline">get a key →</a></label>
+          <label class="block text-[11px] text-slate-500 mb-1">OpenAI API Key</label>
           <input id="openaiKeyInput" type="password" placeholder="sk-..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
-          <p class="text-[10px] text-amber/90 mt-1.5 leading-relaxed">⚠ OpenAI direct browser requests are blocked by CORS. Using direct mode or relay endpoints requires backend proxy.</p>
         </div>
 
-        <!-- Claude key -->
         <div id="claudeKeyWrap" class="mb-3 provider-key-wrap hidden">
-          <label class="block text-[11px] text-slate-500 mb-1">Anthropic API Key <a href="https://console.anthropic.com/" target="_blank" rel="noopener" class="text-signal hover:underline">get a key →</a></label>
+          <label class="block text-[11px] text-slate-500 mb-1">Anthropic API Key</label>
           <input id="claudeKeyInput" type="password" placeholder="sk-ant-..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
         </div>
       </div>
@@ -324,19 +367,8 @@
       <!-- YouTube -->
       <div>
         <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">YouTube Data API <span class="text-slate-600 normal-case">(optional)</span></label>
-        <label class="block text-[11px] text-slate-500 mb-1">YouTube API Key <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener" class="text-signal hover:underline">get one free →</a></label>
         <input id="youtubeKeyInput" type="password" placeholder="AIza..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
-        <p class="text-[10px] text-slate-600 mt-1.5">Without a key, video results fall back to direct YouTube search links.</p>
       </div>
-
-      <div class="h-px bg-line"></div>
-
-      <!-- Web search -->
-      <div>
-        <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Web Search <span class="text-signal/80 normal-case">— free, no key needed</span></label>
-        <p class="text-[11px] text-slate-500 leading-relaxed">Web &amp; Social use the <strong class="text-slate-400">DuckDuckGo Instant Answer API</strong> — completely free and keyless, nothing to configure here.</p>
-      </div>
-
     </div>
 
     <div class="flex items-center gap-2 mt-6">
@@ -350,13 +382,26 @@
   </div>
 </div>
 
-<script>
-(function() {
-  'use strict';
+<!-- ===================== MAIN SCRIPT WITH FIREBASE ===================== -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { 
+    getFirestore, collection, addDoc, onSnapshot, query, where, getDocs 
+  } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-  /* ============================================================
-     CONFIG & STATE
-     ============================================================ */
+  // Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyDP-q_RwqGj59S_EOdBLk_wP2kxm5VYQ0E",
+    authDomain: "budget-tracker-3ef02.firebaseapp.com",
+    projectId: "budget-tracker-3ef02",
+    storageBucket: "budget-tracker-3ef02.firebasestorage.app",
+    messagingSenderId: "987851258324",
+    appId: "1:987851258324:web:347ebd65390fbca26dfe41"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
   const LS_KEYS = {
     provider: 'nexus_ai_provider',
     groq: 'nexus_groq_key',
@@ -370,11 +415,13 @@
     activeFilter: 'all',
     lastQuery: '',
     provider: localStorage.getItem(LS_KEYS.provider) || 'groq',
+    firebaseIndex: []
   };
 
   const FILTERS = [
     { id: 'all', label: 'All' },
     { id: 'ai', label: 'AI Summary' },
+    { id: 'firebase', label: 'Saved / Index' },
     { id: 'wiki', label: 'Wikipedia' },
     { id: 'youtube', label: 'YouTube' },
     { id: 'web', label: 'Web' },
@@ -383,15 +430,13 @@
 
   const SECTION_MAP = {
     ai: 'synthSection',
+    firebase: 'firebaseSection',
     wiki: 'wikiSection',
     youtube: 'youtubeSection',
     web: 'webSection',
     social: 'socialSection',
   };
 
-  /* ============================================================
-     DOM REFS
-     ============================================================ */
   const $ = (id) => document.getElementById(id);
   const searchForm = $('searchForm');
   const searchInput = $('searchInput');
@@ -401,22 +446,15 @@
   const statusArea = $('statusArea');
 
   const synthCard = $('synthCard');
+  const firebaseContent = $('firebaseContent');
   const wikiContent = $('wikiContent');
   const youtubeContent = $('youtubeContent');
   const webContent = $('webContent');
   const socialContent = $('socialContent');
 
-  /* ============================================================
-     UTILITIES
-     ============================================================ */
   function escapeHtml(str) {
     if (str == null) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   function withTimeout(promise, ms, label) {
@@ -428,8 +466,7 @@
   }
 
   function domain(url) {
-    try { return new URL(url).hostname.replace('www.', ''); }
-    catch { return ''; }
+    try { return new URL(url).hostname.replace('www.', ''); } catch { return ''; }
   }
 
   function faviconFor(url) {
@@ -437,9 +474,7 @@
     return d ? `https://www.google.com/s2/favicons?domain=${d}&sz=64` : '';
   }
 
-  /* ============================================================
-     RENDER: FILTER PILLS
-     ============================================================ */
+  // Filter Pills Setup
   function renderPills() {
     filterPillsEl.innerHTML = FILTERS.map(f => `
       <button
@@ -473,13 +508,10 @@
     });
   }
 
-  /* ============================================================
-     STATUS INDICATOR (per-source pipeline status)
-     ============================================================ */
-  const sourceStatus = { ai: 'idle', wiki: 'idle', youtube: 'idle', web: 'idle', social: 'idle' };
+  const sourceStatus = { ai: 'idle', firebase: 'idle', wiki: 'idle', youtube: 'idle', web: 'idle', social: 'idle' };
 
   function renderStatus() {
-    const labels = { ai: 'AI', wiki: 'WIKI', youtube: 'YT', web: 'WEB', social: 'SOC' };
+    const labels = { ai: 'AI', firebase: 'FB', wiki: 'WIKI', youtube: 'YT', web: 'WEB', social: 'SOC' };
     statusArea.innerHTML = Object.entries(sourceStatus).map(([key, status]) => {
       let color = 'bg-slate-600';
       let extra = '';
@@ -495,9 +527,6 @@
   }
   renderStatus();
 
-  /* ============================================================
-     SKELETON LOADERS
-     ============================================================ */
   function synthSkeleton() {
     return `
       <div class="flex items-center gap-2 mb-4">
@@ -537,9 +566,6 @@
       </div>`).join('');
   }
 
-  /* ============================================================
-     ERROR / EMPTY CARD
-     ============================================================ */
   function fallbackCard(sourceLabel, message, actionUrl, actionLabel) {
     return `
       <div class="glass rounded-2xl p-5 border-dashed">
@@ -556,9 +582,7 @@
       </div>`;
   }
 
-  /* ============================================================
-     SETTINGS MODAL
-     ============================================================ */
+  // Settings Modal Handlers
   const settingsModal = $('settingsModal');
   const groqKeyInput = $('groqKeyInput');
   const geminiKeyInput = $('geminiKeyInput');
@@ -567,12 +591,7 @@
   const youtubeKeyInput = $('youtubeKeyInput');
   const saveConfirm = $('saveConfirm');
 
-  const PROVIDER_KEY_WRAPS = {
-    groq: 'groqKeyWrap',
-    gemini: 'geminiKeyWrap',
-    openai: 'openaiKeyWrap',
-    claude: 'claudeKeyWrap',
-  };
+  const PROVIDER_KEY_WRAPS = { groq: 'groqKeyWrap', gemini: 'geminiKeyWrap', openai: 'openaiKeyWrap', claude: 'claudeKeyWrap' };
 
   function loadKeysIntoModal() {
     groqKeyInput.value = localStorage.getItem(LS_KEYS.groq) || '';
@@ -599,16 +618,8 @@
     btn.addEventListener('click', () => setActiveProviderUI(btn.dataset.provider));
   });
 
-  function openModal() {
-    loadKeysIntoModal();
-    saveConfirm.classList.add('hidden');
-    settingsModal.classList.remove('hidden');
-    settingsModal.classList.add('flex');
-  }
-  function closeModalFn() {
-    settingsModal.classList.add('hidden');
-    settingsModal.classList.remove('flex');
-  }
+  function openModal() { loadKeysIntoModal(); saveConfirm.classList.add('hidden'); settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex'); }
+  function closeModalFn() { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); }
 
   $('settingsBtn').addEventListener('click', openModal);
   $('closeModal').addEventListener('click', closeModalFn);
@@ -628,20 +639,86 @@
 
   $('clearSettings').addEventListener('click', () => {
     Object.values(LS_KEYS).forEach(k => localStorage.removeItem(k));
-    groqKeyInput.value = '';
-    geminiKeyInput.value = '';
-    openaiKeyInput.value = '';
-    claudeKeyInput.value = '';
-    youtubeKeyInput.value = '';
-    state.provider = 'groq';
-    setActiveProviderUI('groq');
+    groqKeyInput.value = ''; geminiKeyInput.value = ''; openaiKeyInput.value = ''; claudeKeyInput.value = ''; youtubeKeyInput.value = '';
+    state.provider = 'groq'; setActiveProviderUI('groq');
   });
 
   function getKey(name) { return (localStorage.getItem(LS_KEYS[name]) || '').trim(); }
 
-  /* ============================================================
-     SOURCE 1 — WIKIPEDIA
-     ============================================================ */
+  // FIREBASE REAL-TIME INDEX & SEARCH
+  onSnapshot(collection(db, "nexus_search_index"), (snapshot) => {
+    state.firebaseIndex = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    if (state.lastQuery) fetchFirebaseIndex(state.lastQuery);
+  });
+
+  function fetchFirebaseIndex(queryText) {
+    sourceStatus.firebase = 'loading'; renderStatus();
+    const q = queryText.toLowerCase().trim();
+    
+    const results = state.firebaseIndex.filter(item => {
+      return item.title?.toLowerCase().includes(q) ||
+             item.desc?.toLowerCase().includes(q) ||
+             item.category?.toLowerCase().includes(q) ||
+             (item.tags && item.tags.some(t => t.toLowerCase().includes(q)));
+    });
+
+    if (results.length === 0) {
+      firebaseContent.innerHTML = `<div class="sm:col-span-2 text-center py-6 text-xs text-slate-500 glass rounded-2xl">No matching items found in your Firebase Index.</div>`;
+    } else {
+      firebaseContent.innerHTML = results.map(item => `
+        <div class="glass card-hover rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-mono text-signal uppercase tracking-wider bg-signal/10 px-2 py-0.5 rounded border border-signal/20">${escapeHtml(item.category || 'Index')}</span>
+              ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" class="text-xs text-signal hover:underline flex items-center gap-1">Open 🔗</a>` : ''}
+            </div>
+            <h4 class="text-sm font-medium text-slate-200 mb-1">${escapeHtml(item.title)}</h4>
+            <p class="text-xs text-slate-400 line-clamp-2 mb-2">${escapeHtml(item.desc || '')}</p>
+          </div>
+          <div class="flex gap-1 flex-wrap mt-2">
+            ${item.tags ? item.tags.map(t => `<span class="text-[10px] font-mono text-purple-400 bg-purple-950/40 px-1.5 py-0.5 rounded">#${escapeHtml(t)}</span>`).join('') : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+    sourceStatus.firebase = 'done'; renderStatus();
+  }
+
+  // Quick Save to Firebase Helper
+  window.saveToFirebaseIndex = async function(title, url, category, desc) {
+    try {
+      await addDoc(collection(db, "nexus_search_index"), {
+        title: title,
+        url: url,
+        category: category,
+        desc: desc,
+        tags: [category.toLowerCase(), "saved"],
+        createdAt: new Date()
+      });
+      alert('Saved to Firebase Index!');
+    } catch (err) {
+      console.error(err);
+      alert('Error saving item to Firebase.');
+    }
+  };
+
+  // Custom Item Form Submit
+  $('firebaseAddForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const tagsArray = $('fbTags').value.split(',').map(t => t.trim()).filter(t => t.length > 0);
+    await addDoc(collection(db, "nexus_search_index"), {
+      title: $('fbTitle').value,
+      category: $('fbCategory').value,
+      url: $('fbUrl').value,
+      tags: tagsArray,
+      desc: $('fbDesc').value,
+      createdAt: new Date()
+    });
+    $('firebaseAddForm').reset();
+    document.querySelector('details').removeAttribute('open');
+  });
+
+  // WIKIPEDIA
   async function fetchWikipedia(query) {
     sourceStatus.wiki = 'loading'; renderStatus();
     wikiContent.innerHTML = wikiSkeleton();
@@ -681,18 +758,19 @@
 
   function renderWiki(data) {
     const thumb = data.thumbnail?.source || data.originalimage?.source;
+    const pageUrl = data.content_urls?.desktop?.page || '#';
     wikiContent.innerHTML = `
-      <a href="${escapeHtml(data.content_urls?.desktop?.page || '#')}" target="_blank" rel="noopener" class="glass card-hover rounded-2xl p-5 flex flex-col sm:flex-row gap-4 block">
+      <div class="glass card-hover rounded-2xl p-5 flex flex-col sm:flex-row gap-4 block relative">
         ${thumb ? `<div class="thumb-wrap w-full sm:w-32 h-40 sm:h-32 rounded-xl shrink-0 bg-panel"><img src="${escapeHtml(thumb)}" alt="" class="w-full h-full object-cover rounded-xl" loading="lazy"></div>` : ''}
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2 mb-1.5">
-            <h3 class="font-display font-semibold text-white text-lg truncate">${escapeHtml(data.title)}</h3>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-500 shrink-0"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener" class="font-display font-semibold text-white text-lg truncate hover:underline">${escapeHtml(data.title)}</a>
+            <button onclick="saveToFirebaseIndex('${escapeHtml(data.title)}', '${escapeHtml(pageUrl)}', 'Wikipedia', '${escapeHtml(data.extract)}')" class="text-[10px] font-mono px-2 py-1 rounded bg-signal/10 border border-signal/30 text-signal hover:bg-signal/20 transition-all">+ Index</button>
           </div>
           <p class="text-sm text-slate-400 leading-relaxed line-clamp-4">${escapeHtml(data.extract)}</p>
           <p class="text-[11px] font-mono text-slate-600 mt-2">en.wikipedia.org</p>
         </div>
-      </a>`;
+      </div>`;
   }
 
   function renderWikiDisambiguation(data) {
@@ -705,9 +783,7 @@
       </div>`;
   }
 
-  /* ============================================================
-     SOURCE 2 — YOUTUBE
-     ============================================================ */
+  // YOUTUBE
   async function fetchYouTube(query) {
     sourceStatus.youtube = 'loading'; renderStatus();
     youtubeContent.innerHTML = cardSkeleton(3, true);
@@ -744,21 +820,27 @@
       const vid = item.id.videoId;
       const sn = item.snippet;
       const thumb = sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || sn.thumbnails?.default?.url;
+      const videoUrl = `https://www.youtube.com/watch?v=${vid}`;
       return `
-        <a href="https://www.youtube.com/watch?v=${escapeHtml(vid)}" target="_blank" rel="noopener" class="glass card-hover rounded-2xl overflow-hidden block group">
-          <div class="thumb-wrap w-full relative bg-panel">
-            <img src="${escapeHtml(thumb)}" alt="" class="w-full h-full object-cover" loading="lazy">
-            <div class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
-              <div class="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="#0a0b0e"><path d="M8 5v14l11-7z"/></svg>
+        <div class="glass card-hover rounded-2xl overflow-hidden block group relative">
+          <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener" class="block">
+            <div class="thumb-wrap w-full relative bg-panel">
+              <img src="${escapeHtml(thumb)}" alt="" class="w-full h-full object-cover" loading="lazy">
+              <div class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div class="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="#0a0b0e"><path d="M8 5v14l11-7z"/></svg>
+                </div>
               </div>
             </div>
-          </div>
+          </a>
           <div class="p-4">
-            <h4 class="text-sm font-medium text-slate-200 line-clamp-2 leading-snug">${escapeHtml(sn.title)}</h4>
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-sm font-medium text-slate-200 line-clamp-2 leading-snug">${escapeHtml(sn.title)}</h4>
+              <button onclick="saveToFirebaseIndex('${escapeHtml(sn.title)}', '${escapeHtml(videoUrl)}', 'YouTube', '${escapeHtml(sn.channelTitle)}')" class="text-[10px] font-mono px-2 py-1 rounded bg-signal/10 border border-signal/30 text-signal hover:bg-signal/20 transition-all shrink-0">+ Index</button>
+            </div>
             <p class="text-xs text-slate-500 mt-1.5 truncate">${escapeHtml(sn.channelTitle)}</p>
           </div>
-        </a>`;
+        </div>`;
     }).join('');
   }
 
@@ -769,9 +851,7 @@
       </div>`;
   }
 
-  /* ============================================================
-     SOURCE 3 — WEB & SOCIAL
-     ============================================================ */
+  // WEB & SOCIAL
   const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
 
   async function fetchDuckDuckGo(query) {
@@ -781,16 +861,9 @@
     const data = await res.json();
 
     const results = [];
-
     if (data.AbstractURL && data.AbstractText) {
-      results.push({
-        url: data.AbstractURL,
-        title: data.Heading || query,
-        desc: data.AbstractText,
-        source: data.AbstractSource,
-      });
+      results.push({ url: data.AbstractURL, title: data.Heading || query, desc: data.AbstractText, source: data.AbstractSource });
     }
-
     const flattenTopics = (topics) => {
       (topics || []).forEach(t => {
         if (t.Topics) { flattenTopics(t.Topics); return; }
@@ -800,7 +873,6 @@
       });
     };
     flattenTopics(data.RelatedTopics);
-
     return results;
   }
 
@@ -810,7 +882,7 @@
     try {
       const results = await fetchDuckDuckGo(query);
       if (!results.length) throw new Error('No instant-answer results for this query.');
-      renderWebCards(webContent, results.slice(0, 6));
+      renderWebCards(webContent, results.slice(0, 6), 'Web');
       sourceStatus.web = 'done';
     } catch (err) {
       console.error('[Web]', err);
@@ -818,8 +890,6 @@
       renderCuratedLinks(webContent, query, [
         { name: 'DuckDuckGo', url: `https://duckduckgo.com/?q=${encodeURIComponent(query)}` },
         { name: 'Google', url: `https://www.google.com/search?q=${encodeURIComponent(query)}` },
-        { name: 'Bing', url: `https://www.bing.com/search?q=${encodeURIComponent(query)}` },
-        { name: 'Startpage', url: `https://www.startpage.com/sp/search?query=${encodeURIComponent(query)}` },
       ], err.message);
     }
     renderStatus();
@@ -831,7 +901,7 @@
     try {
       const results = await fetchDuckDuckGo(`${query} reddit discussion`);
       if (!results.length) throw new Error('No instant-answer results for this query.');
-      renderWebCards(socialContent, results.slice(0, 6));
+      renderWebCards(socialContent, results.slice(0, 6), 'Social');
       sourceStatus.social = 'done';
     } catch (err) {
       console.error('[Social]', err);
@@ -839,27 +909,30 @@
       renderCuratedLinks(socialContent, query, [
         { name: 'Reddit', url: `https://www.reddit.com/search/?q=${encodeURIComponent(query)}` },
         { name: 'Hacker News', url: `https://hn.algolia.com/?q=${encodeURIComponent(query)}` },
-        { name: 'X / Twitter', url: `https://twitter.com/search?q=${encodeURIComponent(query)}` },
-        { name: 'Stack Exchange', url: `https://stackexchange.com/search?q=${encodeURIComponent(query)}` },
       ], err.message);
     }
     renderStatus();
   }
 
-  function renderWebCards(container, results) {
+  function renderWebCards(container, results, categoryLabel) {
     container.innerHTML = results.map(r => {
       const url = r.url || '#';
       const title = r.title || domain(url);
       const desc = r.desc || '';
       return `
-        <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="glass card-hover rounded-2xl p-4 block">
-          <div class="flex items-center gap-2 mb-2">
-            <img src="${faviconFor(url)}" alt="" class="w-4 h-4 rounded shrink-0" loading="lazy" onerror="this.style.visibility='hidden'">
-            <span class="text-[11px] font-mono text-slate-500 truncate">${escapeHtml(r.source || domain(url))}</span>
+        <div class="glass card-hover rounded-2xl p-4 block relative">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <img src="${faviconFor(url)}" alt="" class="w-4 h-4 rounded shrink-0" loading="lazy" onerror="this.style.visibility='hidden'">
+              <span class="text-[11px] font-mono text-slate-500 truncate">${escapeHtml(r.source || domain(url))}</span>
+            </div>
+            <button onclick="saveToFirebaseIndex('${escapeHtml(title)}', '${escapeHtml(url)}', '${categoryLabel}', '${escapeHtml(desc)}')" class="text-[10px] font-mono px-2 py-0.5 rounded bg-signal/10 border border-signal/30 text-signal hover:bg-signal/20 transition-all shrink-0">+ Index</button>
           </div>
-          <h4 class="text-sm font-medium text-slate-200 leading-snug line-clamp-2 mb-1.5">${escapeHtml(title)}</h4>
+          <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="block">
+            <h4 class="text-sm font-medium text-slate-200 leading-snug line-clamp-2 mb-1.5 hover:underline">${escapeHtml(title)}</h4>
+          </a>
           <p class="text-xs text-slate-500 line-clamp-2" style="word-break:break-word">${escapeHtml(desc.replace(/<[^>]*>/g, ''))}</p>
-        </a>`;
+        </div>`;
     }).join('');
   }
 
@@ -885,22 +958,9 @@
         </a>`).join('')}`;
   }
 
-  /* ============================================================
-     SOURCE 4 — AI SYNTHESIS
-     ============================================================ */
-  const PROVIDER_LABELS = {
-    groq: 'Llama 3.3 · Groq',
-    gemini: 'Gemini 1.5',
-    openai: 'GPT-4o mini · OpenAI',
-    claude: 'Claude Haiku · Anthropic',
-  };
-
-  const PROVIDER_NAMES = {
-    groq: 'Groq',
-    gemini: 'Gemini',
-    openai: 'OpenAI',
-    claude: 'Anthropic',
-  };
+  // AI SYNTHESIS
+  const PROVIDER_LABELS = { groq: 'Llama 3.3 · Groq', gemini: 'Gemini 1.5', openai: 'GPT-4o mini · OpenAI', claude: 'Claude Haiku · Anthropic' };
+  const PROVIDER_NAMES = { groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', claude: 'Anthropic' };
 
   async function fetchAISynthesis(query) {
     sourceStatus.ai = 'loading'; renderStatus();
@@ -911,9 +971,7 @@
 
     if (!key) {
       renderSynthFallback(`No ${PROVIDER_NAMES[provider]} API key configured. Add one in Settings to enable AI synthesis.`);
-      sourceStatus.ai = 'error';
-      renderStatus();
-      return;
+      sourceStatus.ai = 'error'; renderStatus(); return;
     }
 
     const prompt = `Give a concise, neutral, factual 3-bullet summary of the topic: "${query}". Each bullet must be one short sentence, no more than 20 words. Do not include any preamble, headers, or closing remarks — output only the 3 bullets, each starting with "•".`;
@@ -940,24 +998,12 @@
   async function callGroq(key, prompt) {
     const res = await withTimeout(fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.3,
-        max_tokens: 200,
-      }),
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+      body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: prompt }], temperature: 0.3, max_tokens: 200 })
     }), 12000, 'Groq');
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body?.error?.message || `HTTP ${res.status}`);
-    }
-    const data = await res.json();
-    return data.choices?.[0]?.message?.content || '';
+    if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body?.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json(); return data.choices?.[0]?.message?.content || '';
   }
 
   async function callGemini(key, prompt) {
@@ -965,71 +1011,38 @@
     const res = await withTimeout(fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }]
-      }),
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
     }), 12000, 'Gemini');
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body?.error?.message || `HTTP ${res.status}`);
-    }
-    const data = await res.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body?.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json(); return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
   }
 
   async function callOpenAI(key, prompt) {
     const res = await withTimeout(fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.3,
-        max_tokens: 200,
-      }),
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+      body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }], temperature: 0.3, max_tokens: 200 })
     }), 12000, 'OpenAI');
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body?.error?.message || `HTTP ${res.status}`);
-    }
-    const data = await res.json();
-    return data.choices?.[0]?.message?.content || '';
+    if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body?.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json(); return data.choices?.[0]?.message?.content || '';
   }
 
   async function callClaude(key, prompt) {
     const res = await withTimeout(fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-3-haiku-20240307',
-        max_tokens: 200,
-        messages: [{ role: 'user', content: prompt }],
-      }),
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: 'claude-3-haiku-20240307', max_tokens: 200, messages: [{ role: 'user', content: prompt }] })
     }), 12000, 'Claude');
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body?.error?.message || `HTTP ${res.status}`);
-    }
-    const data = await res.json();
-    return data.content?.[0]?.text || '';
+    if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body?.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json(); return data.content?.[0]?.text || '';
   }
 
   function parseBullets(text) {
     if (!text) return [];
-    return text
-      .split('\n')
-      .map(line => line.trim().replace(/^[\bullet\-\*\d\.\s]+/, ''))
-      .filter(line => line.length > 5);
+    return text.split('\n').map(line => line.trim().replace(/^[\bullet\-\*\d\.\s]+/, '')).filter(line => line.length > 5);
   }
 
   function renderSynth(bullets, provider) {
@@ -1064,9 +1077,7 @@
       </button>`;
   }
 
-  /* ============================================================
-     PIPELINE RUNNER
-     ============================================================ */
+  // EXECUTE SEARCH PIPELINE
   function executeSearch(query) {
     if (!query) return;
     state.lastQuery = query;
@@ -1074,6 +1085,7 @@
     resultsRoot.classList.remove('hidden');
 
     fetchAISynthesis(query);
+    fetchFirebaseIndex(query);
     fetchWikipedia(query);
     fetchYouTube(query);
     fetchWeb(query);
@@ -1093,11 +1105,7 @@
       executeSearch(q);
     });
   });
-
-})();
 </script>
 </body>
 </html>
-
- 
 
