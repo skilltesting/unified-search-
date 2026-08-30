@@ -323,14 +323,6 @@
           <input id="openaiKeyInput" type="password" placeholder="sk-..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
           <p class="text-[10px] text-amber/90 mt-1.5 leading-relaxed">⚠ OpenAI has no free tier — usage is billed to your account. The API also blocks direct browser calls (CORS), so this demo calls it through a public relay proxy for convenience. <strong class="text-amber">Do not use a production key here</strong> — swap in your own backend before real use.</p>
         </div>
-curl https://api.openai.com/v1/responses \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer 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" \
-  -d '{
-    "model": "gpt-5.4-mini",
-    "input": "write a haiku about ai",
-    "store": true
-  }'
 
   <!-- YouTube -->
       <div>
