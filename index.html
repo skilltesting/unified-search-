@@ -1,4 +1,4 @@
-   <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -85,17 +85,6 @@
   }
   .pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
 
-  @keyframes scan {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
-  }
-  .scan-line::after {
-    content: '';
-    position: absolute; inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(110,231,183,0.5), transparent);
-    animation: scan 2s ease-in-out infinite;
-  }
-
   .filter-pill {
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -121,8 +110,7 @@
     border: 1px solid transparent;
   }
 
-  input[type="text"]:focus { outline: none; }
-  input[type="password"]:focus, input[type="text"]:focus { outline: none; }
+  input[type="text"]:focus, input[type="password"]:focus { outline: none; }
 
   .modal-enter { animation: rise 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 
@@ -321,10 +309,19 @@
         <div id="openaiKeyWrap" class="mb-3 provider-key-wrap hidden">
           <label class="block text-[11px] text-slate-500 mb-1">OpenAI API Key <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" class="text-signal hover:underline">get a key →</a></label>
           <input id="openaiKeyInput" type="password" placeholder="sk-..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
-          <p class="text-[10px] text-amber/90 mt-1.5 leading-relaxed">⚠ OpenAI has no free tier — usage is billed to your account. The API also blocks direct browser calls (CORS), so this demo calls it through a public relay proxy for convenience. <strong class="text-amber">Do not use a production key here</strong> — swap in your own backend before real use.</p>
+          <p class="text-[10px] text-amber/90 mt-1.5 leading-relaxed">⚠ OpenAI direct browser requests are blocked by CORS. Using direct mode or relay endpoints requires backend proxy.</p>
         </div>
 
-  <!-- YouTube -->
+        <!-- Claude key -->
+        <div id="claudeKeyWrap" class="mb-3 provider-key-wrap hidden">
+          <label class="block text-[11px] text-slate-500 mb-1">Anthropic API Key <a href="https://console.anthropic.com/" target="_blank" rel="noopener" class="text-signal hover:underline">get a key →</a></label>
+          <input id="claudeKeyInput" type="password" placeholder="sk-ant-..." class="w-full bg-panel border border-line focus:border-signal/50 rounded-lg px-3 py-2 text-sm font-mono placeholder:text-slate-600 transition-colors">
+        </div>
+      </div>
+
+      <div class="h-px bg-line"></div>
+
+      <!-- YouTube -->
       <div>
         <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">YouTube Data API <span class="text-slate-600 normal-case">(optional)</span></label>
         <label class="block text-[11px] text-slate-500 mb-1">YouTube API Key <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener" class="text-signal hover:underline">get one free →</a></label>
@@ -332,13 +329,12 @@
         <p class="text-[10px] text-slate-600 mt-1.5">Without a key, video results fall back to direct YouTube search links.</p>
       </div>
 
-      <div class="h-px bg-line"></div
+      <div class="h-px bg-line"></div>
 
       <!-- Web search -->
       <div>
         <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Web Search <span class="text-signal/80 normal-case">— free, no key needed</span></label>
         <p class="text-[11px] text-slate-500 leading-relaxed">Web &amp; Social use the <strong class="text-slate-400">DuckDuckGo Instant Answer API</strong> — completely free and keyless, nothing to configure here.</p>
-        <p class="text-[10px] text-slate-600 mt-1.5">Trade-off: DuckDuckGo's free API returns topic summaries and related links, not a full ranked results page. When it has nothing for a query, Nexus falls back to direct search-engine links instead.</p>
       </div>
 
     </div>
@@ -594,7 +590,6 @@
       btn.classList.toggle('border-signal', active);
       btn.classList.toggle('bg-signal/5', active);
     });
-    // Show only the key field relevant to the selected provider.
     Object.entries(PROVIDER_KEY_WRAPS).forEach(([key, wrapId]) => {
       $(wrapId).classList.toggle('hidden', key !== provider);
     });
@@ -645,8 +640,7 @@
   function getKey(name) { return (localStorage.getItem(LS_KEYS[name]) || '').trim(); }
 
   /* ============================================================
-     SOURCE 1 — WIKIPEDIA (live, no key required)
-     REST API docs: https://en.wikipedia.org/api/rest_v1/
+     SOURCE 1 — WIKIPEDIA
      ============================================================ */
   async function fetchWikipedia(query) {
     sourceStatus.wiki = 'loading'; renderStatus();
@@ -655,7 +649,6 @@
       const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
       let res = await withTimeout(fetch(summaryUrl, { headers: { 'Accept': 'application/json' } }), 8000, 'Wikipedia');
 
-      // If exact title doesn't exist, fall back to the search API to find the closest match.
       if (!res.ok) {
         const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=1`;
         const searchRes = await withTimeout(fetch(searchUrl), 8000, 'Wikipedia search');
@@ -714,10 +707,6 @@
 
   /* ============================================================
      SOURCE 2 — YOUTUBE
-     Live search via YouTube Data API v3 if a key is present.
-     PLUG IN YOUR FREE KEY: Settings → YouTube Data API
-     Get one at: https://console.cloud.google.com/apis/library/youtube.googleapis.com
-     Without a key: falls back to direct YouTube search result links (no embed data available).
      ============================================================ */
   async function fetchYouTube(query) {
     sourceStatus.youtube = 'loading'; renderStatus();
@@ -754,7 +743,7 @@
     youtubeContent.innerHTML = items.map(item => {
       const vid = item.id.videoId;
       const sn = item.snippet;
-      const thumb = sn.thumbnails?.high?.source || sn.thumbnails?.medium?.source || sn.thumbnails?.default?.source;
+      const thumb = sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || sn.thumbnails?.default?.url;
       return `
         <a href="https://www.youtube.com/watch?v=${escapeHtml(vid)}" target="_blank" rel="noopener" class="glass card-hover rounded-2xl overflow-hidden block group">
           <div class="thumb-wrap w-full relative bg-panel">
@@ -782,17 +771,6 @@
 
   /* ============================================================
      SOURCE 3 — WEB & SOCIAL
-     Live search via the DuckDuckGo Instant Answer API — 100% free,
-     no signup, no API key required.
-     Docs: https://duckduckgo.com/api
-     Note: DuckDuckGo's IA endpoint doesn't set CORS headers, so this
-     uses a public CORS proxy (allorigins.win) to read it from the
-     browser. For production, proxy this through your own backend
-     instead of relying on a third-party relay.
-     Trade-off: this API returns topic summaries + "related topics"
-     links, not a full ranked results page — so results are sparser
-     than a real search engine for long-tail or very specific queries.
-     When it has nothing, we fall back to curated direct search links.
      ============================================================ */
   const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
 
@@ -804,7 +782,6 @@
 
     const results = [];
 
-    // Primary "Abstract" result, if DuckDuckGo has an instant answer for the topic.
     if (data.AbstractURL && data.AbstractText) {
       results.push({
         url: data.AbstractURL,
@@ -814,10 +791,9 @@
       });
     }
 
-    // Related topics — DDG's closest equivalent to a results list.
     const flattenTopics = (topics) => {
       (topics || []).forEach(t => {
-        if (t.Topics) { flattenTopics(t.Topics); return; } // nested category group
+        if (t.Topics) { flattenTopics(t.Topics); return; }
         if (t.FirstURL && t.Text) {
           results.push({ url: t.FirstURL, title: t.Text.split(' - ')[0], desc: t.Text });
         }
@@ -853,7 +829,6 @@
     sourceStatus.social = 'loading'; renderStatus();
     socialContent.innerHTML = cardSkeleton(4, false);
     try {
-      // Nudge DuckDuckGo toward discussion-style sources for the "Social" tab.
       const results = await fetchDuckDuckGo(`${query} reddit discussion`);
       if (!results.length) throw new Error('No instant-answer results for this query.');
       renderWebCards(socialContent, results.slice(0, 6));
@@ -899,7 +874,6 @@
             <div>
               <p class="text-sm font-medium text-slate-300">Live results unavailable</p>
               <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(reason)} Showing direct search links instead.</p>
-              <p class="text-[10px] text-slate-600 mt-1">Source: DuckDuckGo Instant Answer API (free, keyless)</p>
             </div>
           </div>
         </div>
@@ -913,19 +887,6 @@
 
   /* ============================================================
      SOURCE 4 — AI SYNTHESIS
-     Four selectable providers. Groq and Gemini have genuinely free
-     tiers and work directly from the browser. ChatGPT (OpenAI) and
-     Claude (Anthropic) have NO free tier and block direct browser
-     calls via CORS — they're included because you asked for them,
-     but they route through a public relay proxy for this demo and
-     will bill your account per request. Swap in your own backend
-     before using either of them for anything real.
-
-     PLUG IN YOUR KEY: Settings → AI Synthesis Provider
-     Groq:      https://console.groq.com/keys        (free)
-     Gemini:    https://aistudio.google.com/app/apikey (free)
-     OpenAI:    https://platform.openai.com/api-keys   (paid)
-     Anthropic: https://console.anthropic.com/settings/keys (paid)
      ============================================================ */
   const PROVIDER_LABELS = {
     groq: 'Llama 3.3 · Groq',
@@ -933,6 +894,7 @@
     openai: 'GPT-4o mini · OpenAI',
     claude: 'Claude Haiku · Anthropic',
   };
+
   const PROVIDER_NAMES = {
     groq: 'Groq',
     gemini: 'Gemini',
@@ -992,12 +954,10 @@
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      if (res.status === 401) throw new Error('Invalid Groq API key.');
-      if (res.status === 429) throw new Error('Groq rate limit reached. Try again shortly.');
-      throw new Error(body?.error?.message || `Groq request failed (HTTP ${res.status}).`);
+      throw new Error(body?.error?.message || `HTTP ${res.status}`);
     }
     const data = await res.json();
-    return data?.choices?.[0]?.message?.content || '';
+    return data.choices?.[0]?.message?.content || '';
   }
 
   async function callGemini(key, prompt) {
@@ -1006,27 +966,20 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 200 },
+        contents: [{ parts: [{ text: prompt }] }]
       }),
     }), 12000, 'Gemini');
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      if (res.status === 400 || res.status === 403) throw new Error('Invalid Gemini API key.');
-      if (res.status === 429) throw new Error('Gemini rate limit reached. Try again shortly.');
-      throw new Error(body?.error?.message || `Gemini request failed (HTTP ${res.status}).`);
+      throw new Error(body?.error?.message || `HTTP ${res.status}`);
     }
     const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
   }
 
-  // OpenAI has no free tier and blocks direct browser calls (CORS).
-  // Routed through a public relay proxy for this demo only — replace
-  // with your own backend endpoint before shipping anything real.
   async function callOpenAI(key, prompt) {
-    const target = 'https://api.openai.com/v1/chat/completions';
-    const res = await withTimeout(fetch(CORS_PROXY + encodeURIComponent(target), {
+    const res = await withTimeout(fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1038,138 +991,113 @@
         temperature: 0.3,
         max_tokens: 200,
       }),
-    }), 15000, 'OpenAI');
+    }), 12000, 'OpenAI');
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      if (res.status === 401) throw new Error('Invalid OpenAI API key.');
-      if (res.status === 429) throw new Error('OpenAI rate limit or quota exceeded. Check your billing.');
-      throw new Error(body?.error?.message || `OpenAI request failed (HTTP ${res.status}).`);
+      throw new Error(body?.error?.message || `HTTP ${res.status}`);
     }
     const data = await res.json();
-    return data?.choices?.[0]?.message?.content || '';
+    return data.choices?.[0]?.message?.content || '';
   }
 
-  // Anthropic's API also has no free tier and blocks direct browser
-  // calls (CORS). Routed through the same public relay proxy for
-  // this demo — replace with your own backend before real use.
   async function callClaude(key, prompt) {
-    const target = 'https://api.anthropic.com/v1/messages';
-    const res = await withTimeout(fetch(CORS_PROXY + encodeURIComponent(target), {
+    const res = await withTimeout(fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': key,
         'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
+        model: 'claude-3-haiku-20240307',
         max_tokens: 200,
         messages: [{ role: 'user', content: prompt }],
       }),
-    }), 15000, 'Claude');
+    }), 12000, 'Claude');
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      if (res.status === 401) throw new Error('Invalid Anthropic API key.');
-      if (res.status === 429) throw new Error('Anthropic rate limit or quota exceeded. Check your billing.');
-      throw new Error(body?.error?.message || `Claude request failed (HTTP ${res.status}).`);
+      throw new Error(body?.error?.message || `HTTP ${res.status}`);
     }
     const data = await res.json();
-    return data?.content?.find(b => b.type === 'text')?.text || '';
+    return data.content?.[0]?.text || '';
   }
 
   function parseBullets(text) {
+    if (!text) return [];
     return text
       .split('\n')
-      .map(l => l.replace(/^[•\-\*\u2022]\s*/, '').trim())
-      .filter(l => l.length > 0)
-      .slice(0, 3);
+      .map(line => line.trim().replace(/^[\bullet\-\*\d\.\s]+/, ''))
+      .filter(line => line.length > 5);
   }
 
   function renderSynth(bullets, provider) {
     synthCard.innerHTML = `
-      <div class="flex items-center gap-2 mb-4">
-        <div class="w-6 h-6 rounded-md bg-signal/15 flex items-center justify-center">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgb(110,231,183)" stroke-width="2"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-md bg-signal/10 border border-signal/30 flex items-center justify-center">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgb(110,231,183)" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+          </div>
+          <span class="text-xs font-mono uppercase tracking-wider text-signal font-semibold">AI Synthesis</span>
         </div>
-        <span class="text-xs font-mono uppercase tracking-widest text-signal">AI Synthesis</span>
-        <span class="text-[10px] font-mono text-slate-600 ml-auto">${escapeHtml(PROVIDER_LABELS[provider] || provider)}</span>
+        <span class="text-[10px] font-mono text-slate-500">${escapeHtml(PROVIDER_LABELS[provider] || provider)}</span>
       </div>
-      <ul class="space-y-2.5">
-        ${bullets.map(b => `
-          <li class="flex items-start gap-2.5 text-sm text-slate-200 leading-relaxed">
-            <span class="w-1.5 h-1.5 rounded-full bg-signal mt-2 shrink-0"></span>
-            <span>${escapeHtml(b)}</span>
-          </li>`).join('')}
+      <ul class="space-y-2 text-sm text-slate-300">
+        ${bullets.map(b => `<li class="flex items-start gap-2.5"><span class="text-signal select-none">•</span><span>${escapeHtml(b)}</span></li>`).join('')}
       </ul>`;
   }
 
-  function renderSynthFallback(message) {
+  function renderSynthFallback(reason) {
     synthCard.innerHTML = `
-      <div class="flex items-start gap-3">
-        <div class="w-8 h-8 rounded-lg bg-amber/10 border border-amber/20 flex items-center justify-center shrink-0">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5c26b" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-md bg-amber/10 border border-amber/30 flex items-center justify-center">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5c26b" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          </div>
+          <span class="text-xs font-mono uppercase tracking-wider text-amber font-semibold">AI Synthesis Offline</span>
         </div>
-        <div class="flex-1">
-          <p class="text-sm font-medium text-slate-300">AI Synthesis unavailable</p>
-          <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(message)}</p>
-          <button id="openSettingsFromSynth" class="inline-flex items-center gap-1 text-xs text-signal hover:underline mt-2">
-            Open Settings <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M7 7h10v10"/></svg>
-          </button>
-        </div>
-      </div>`;
-    const btn = $('openSettingsFromSynth');
-    if (btn) btn.addEventListener('click', openModal);
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(reason)}</p>
+      <button onclick="document.getElementById('settingsBtn').click()" class="mt-3 text-xs font-mono text-signal hover:underline inline-flex items-center gap-1">
+        Configure AI Key →
+      </button>`;
   }
 
   /* ============================================================
-     ORCHESTRATION — parallel fetch across all sources
+     PIPELINE RUNNER
      ============================================================ */
-  async function runSearch(query) {
-    query = query.trim();
+  function executeSearch(query) {
     if (!query) return;
     state.lastQuery = query;
-
     emptyState.classList.add('hidden');
     resultsRoot.classList.remove('hidden');
 
-    // Reset statuses
-    Object.keys(sourceStatus).forEach(k => sourceStatus[k] = 'loading');
-    renderStatus();
-
-    // Kick everything off in parallel — no source blocks another.
-    Promise.allSettled([
-      fetchAISynthesis(query),
-      fetchWikipedia(query),
-      fetchYouTube(query),
-      fetchWeb(query),
-      fetchSocial(query),
-    ]);
+    fetchAISynthesis(query);
+    fetchWikipedia(query);
+    fetchYouTube(query);
+    fetchWeb(query);
+    fetchSocial(query);
   }
 
-  /* ============================================================
-     EVENT WIRING
-     ============================================================ */
   searchForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    runSearch(searchInput.value);
+    const q = searchInput.value.trim();
+    if (q) executeSearch(q);
   });
 
   document.querySelectorAll('.try-query').forEach(btn => {
     btn.addEventListener('click', () => {
-      searchInput.value = btn.dataset.q;
-      runSearch(btn.dataset.q);
+      const q = btn.dataset.q;
+      searchInput.value = q;
+      executeSearch(q);
     });
   });
-
-  // Load persisted provider on boot
-  setActiveProviderUI(state.provider);
 
 })();
 </script>
 </body>
 </html>
+
  
 
